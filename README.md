@@ -26,7 +26,7 @@ Everything below is tested on a BE5000 running this firmware.
 
 | What | How it works |
 |---|---|
-| **System** | OpenWrt SNAPSHOT `r36539+2093`, **Linux 6.18.64** kernel ([build details](firmware/openwrt/README.md)) |
+| **System** | OpenWrt SNAPSHOT `r36539+2094`, **Linux 6.18.64** kernel ([build details](firmware/openwrt/README.md)) |
 | **5 GHz Wi-Fi** | 3x3, 160 MHz, Wi-Fi 6/7. A 2x2 MacBook (2 streams, 2402 Mbit/s link): **1897 Mbit/s** download, **1778 Mbit/s** upload ([test](docs/en/technical.md#speed)) |
 | **Wi-Fi 7** | WPA3 with GCMP-256 and MLO (2.4 + 5 GHz) also go through the NPU: a Wi-Fi 7 client on WPA3 uploads 1560–1760 Mbit/s. An MLO network is turned on in LuCI: **Network → Advanced settings** |
 | **2.4 GHz Wi-Fi** | 2x2, works, 20/40 MHz |
@@ -36,7 +36,7 @@ Everything below is tested on a BE5000 running this firmware.
 | **Ports** | 2.5 Gbit/s WAN (DHCP client) and three 1 Gbit/s LAN ports. The WAN port also works at 1 Gbit/s (a 1 Gbit/s ONT or switch): stable link, ~920 Mbit/s upload with offload ([details](docs/en/technical.md#what-this-build-changes)) |
 | **Settings** | survive reboots and power cuts, and are kept across firmware upgrades; about 79 MiB free in `/overlay` for settings and packages |
 | **Temperature** | SoC sensors in `/sys/class/thermal` (63–69 °C); the CPU is throttled at 105 °C. A 24-hour chart of the CPU, SoC and Wi-Fi temperatures: **Status → Realtime Graphs → Temperature** |
-| **Reboot** | warm and cold reboots without hangs; if the system hangs, the watchdog reboots it after ~30 s. Except the reboot right after `sysupgrade` ([known issues](#known-issues)) |
+| **Reboot** | warm and cold reboots and the reboot after `sysupgrade` without hangs: the CPUs switch to 500 MHz before the reset. If the system hangs, the watchdog reboots it after ~30 s |
 | **Management** | LuCI web UI and SSH at `192.168.1.1`, upgrades with `sysupgrade`. LuCI in English, Russian, Ukrainian, Chinese, German, Spanish, French and Brazilian Portuguese: picked by the browser or in **System → System → Language and Style**. Each radio's dialog offers only its own band (iwinfo fix for the MT7992, whose two radios are one device) |
 | **Packages** | `apk add` from the OpenWrt feeds; kernel modules (`kmod-*`, all 1100 of them) and the packages of the VPN image from [this build's own feed](https://pabragin.github.io/xiaomi-be5000-openwrt/) |
 | **MAC addresses** | from the router's label, taken from its factory calibration |
@@ -142,7 +142,7 @@ All: OpenSpeedTest from a 2x2 160 MHz MacBook to a wired PC. On the right the Ma
 ### Known issues
 
 - **Heavy forwarding through the CPU** (routing offload off, a VPN on the router) congests the Ethernet frame engine: the input queue of the packet processor jams and the wired port stops passing traffic. The driver notices it within ~3 s and resets the frame engine in ~0.1 s, as the stock firmware does; TCP connections survive. If the receive DMA itself is stuck, no reset is safe and the driver reboots the router (`echo 0 > /sys/module/airoha_eth/parameters/reboot_on_wedge` turns that off). With routing offload on this path carries little traffic.
-- **The reboot after `sysupgrade`** sometimes hangs: about 1 in 3 with this build. The LED stays off and the router does not reboot by itself. Unplug the power and plug it back in: the image and the settings are already written (checked in the netconsole log). Plain reboots, warm or cold, do not hang. The hang happens after the software reset of the CPU, before the watchdog runs. The cause is still being looked for.
+- **Upgrading from a release before 20261129:** the reboot that installs the image still runs the old one and can hang (LED off, about 1 in 5 to 10). Unplug the power and plug it back in: the image and the settings are already written.
 
 ## 2. Requirements
 
