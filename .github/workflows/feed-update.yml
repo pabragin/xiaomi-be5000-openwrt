@@ -89,7 +89,8 @@ jobs:
         run: |
           cd site
           [ -f .feed-update-summary ] || { echo "nothing to publish"; exit 0; }
-          msg="kmods ${KMODS##*-}: $(cat .feed-update-summary) (feed update)"
+          h=${KMODS##*-}
+          msg="kmods ${h:0:8}: $(cat .feed-update-summary) (feed update)"
           rm .feed-update-summary
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

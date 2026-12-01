@@ -32,6 +32,14 @@ api() {
 field() { python3 -c 'import json, sys; print(json.load(sys.stdin).get(sys.argv[1]) or "")' "$1"; }
 # download URLs of the assets of a release object on stdin
 asset_urls() { python3 -c 'import json, sys; [print(a["browser_download_url"]) for a in json.load(sys.stdin)["assets"]]'; }
+# every package built from the same Makefile as the given ones
+subpkgs() {
+	local p f
+	for p in "$@"; do
+		f=$(grep -lx "Package: $p" tmp/info/.packageinfo-* 2>/dev/null | head -1)
+		[ -z "$f" ] || sed -n 's/^Package: //p' "$f"
+	done | sort -u
+}
 state_get() { awk -v n="$1" -v f="$2" '$1 == n { print $f }' "$STATE"; }
 log() { echo "feed-update: $*" >&2; }
 # run a command with its output hidden, show the end of it if it fails
@@ -120,19 +128,24 @@ for name in "${CHANGED[@]}"; do
 	for p in ${PKGS[$name]}; do
 		# podkop takes its version from the environment, a date otherwise
 		if ! PODKOP_VERSION=$ver make "package/$p/compile" -j"$JOBS" > "$NEW/$name-$p.log" 2>&1; then
-			log "$name: $p failed, tail of the log:"; tail -40 "$NEW/$name-$p.log" >&2; ok=0
+			# once more on one job, so that the error is the last thing printed
+			PODKOP_VERSION=$ver make "package/$p/compile" -j1 V=s > "$NEW/$name-$p.log" 2>&1 ||
+				{ log "$name: $p failed:"; grep -vE 'recursive dependency|^\s|^$' "$NEW/$name-$p.log" | tail -60 >&2; ok=0; }
 		fi
 	done
 	[ $ok = 1 ] || { FAILED+=("$name"); continue; }
-	# the source's own feed directory, the listed packages wherever they
-	# landed (kmods go to the target directory) and, for a single-package
-	# repository, everything new in base (its translations)
+	# keep the packages built from the same Makefiles as the listed ones and,
+	# for a feed, its other packages that came along; not the dependencies
+	# from the SDK's own feeds
+	own=" $(subpkgs ${PKGS[$name]} | tr '\n' ' ') "
 	mkdir -p "$NEW/$name"
-	{
-		[ "${TYPE[$name]}" = feed ] && find "bin/packages/$ARCH/$name" -name '*.apk' -newer "$NEW/.mark"
-		[ "${TYPE[$name]}" = pkg ] && find "bin/packages/$ARCH/base" -name '*.apk' -newer "$NEW/.mark"
-		for p in ${PKGS[$name]}; do find bin -name "$p-[0-9]*.apk" -newer "$NEW/.mark"; done
-	} 2>/dev/null | sort -u | xargs -r cp -t "$NEW/$name/" || true
+	for f in $(find bin -name '*.apk' -newer "$NEW/.mark"); do
+		if [ "${TYPE[$name]}" = feed ] && [ "${f#bin/packages/$ARCH/$name/}" != "$f" ]; then
+			cp "$f" "$NEW/$name/"
+		elif [ "${own/ $(pkg_name "$(basename "$f")") /}" != "$own" ]; then
+			cp "$f" "$NEW/$name/"
+		fi
+	done
 	if [ -z "$(ls "$NEW/$name")" ]; then log "$name: built nothing"; FAILED+=("$name"); continue; fi
 	DONE+=("$name")
 done
