@@ -34,6 +34,12 @@ field() { python3 -c 'import json, sys; print(json.load(sys.stdin).get(sys.argv[
 asset_urls() { python3 -c 'import json, sys; [print(a["browser_download_url"]) for a in json.load(sys.stdin)["assets"]]'; }
 state_get() { awk -v n="$1" -v f="$2" '$1 == n { print $f }' "$STATE"; }
 log() { echo "feed-update: $*" >&2; }
+# run a command with its output hidden, show the end of it if it fails
+quiet() {
+	local out; out=$(mktemp)
+	"$@" > "$out" 2>&1 && return 0
+	log "$* failed:"; grep -vE 'recursive dependency|^\s|^$' "$out" | tail -40 >&2; return 1
+}
 
 # package name of an apk file name: <name>-<version>.apk, the version starting
 # at the last "-<digit>" that is not followed by another "-<digit>" part
@@ -77,12 +83,12 @@ for name in "${!TYPE[@]}"; do
 	[ -n "$sha" ] || { log "$name: no commit in $STATE"; exit 1; }
 	echo "src-git $name https://github.com/${REPO[$name]}.git^$sha" >> feeds.conf
 done
-./scripts/feeds update -a >/dev/null
-./scripts/feeds install -a >/dev/null
+quiet ./scripts/feeds update -a
+quiet ./scripts/feeds install -a
 
 # the SDK selects every package and kernel module by default; build only the
 # listed packages and what they need
-[ -f .config ] || make defconfig >/dev/null
+[ -f .config ] || quiet make defconfig
 sed -i -E '/^(# )?CONFIG_ALL(_KMODS|_NONSHARED)?[= ]/d' .config
 printf '# CONFIG_ALL is not set\n# CONFIG_ALL_KMODS is not set\n# CONFIG_ALL_NONSHARED is not set\n' >> .config
 
@@ -108,7 +114,7 @@ for name in "${CHANGED[@]}"; do
 		git -C "$dir" checkout -q "${SHA[$name]}" ;;
 	esac
 	for p in ${PKGS[$name]}; do echo "CONFIG_PACKAGE_$p=m"; done >> .config
-	make defconfig >/dev/null
+	quiet make defconfig
 	touch "$NEW/.mark"; sleep 1
 	ok=1
 	for p in ${PKGS[$name]}; do
