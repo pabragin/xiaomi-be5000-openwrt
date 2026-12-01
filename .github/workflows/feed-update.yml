@@ -74,9 +74,9 @@ jobs:
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
           FORCE: ${{ inputs.force }}
         run: |
-          umask 077
-          printf '%s\n' "$FEED_SIGNING_KEY" > /home/build/key.pem
+          (umask 077; printf '%s\n' "$FEED_SIGNING_KEY" > /home/build/key.pem)
           chown build: /home/build/key.pem
+          umask 022
           rc=0
           su -w GITHUB_TOKEN build -c "bash src/scripts/maintainer/feed-update.sh sdk site/kmods/$KMODS /home/build/key.pem $FORCE" || rc=$?
           rm -f /home/build/key.pem
