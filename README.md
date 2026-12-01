@@ -60,6 +60,7 @@ All the VPN services of the VPN image are in the LuCI **Services** menu: Amnezia
 - **Xray in LuCI:** **Services → Xray** ([luci-app-xray](https://github.com/yichya/luci-app-xray), English only). For a server with xhttp choose the transport **SplitHTTP (XHTTP)**. Once enabled it proxies the LAN transparently; DNS and the routing rules are on its own tabs.
 - **On the plain image** the same packages install with `apk add` from [this build's feed](https://pabragin.github.io/xiaomi-be5000-openwrt/).
 - **Also in the feed, with `apk add` only:** `luci-app-podkop` (with `luci-i18n-podkop-ru`; pulls in sing-box), `luci-app-nikki` (mihomo), `youtubeUnblock` + `luci-app-youtubeUnblock`, `byedpi`. They are not in the images: sing-box and mihomo take 10–19 MB each. They install into `/overlay` (~79 MB). As anywhere on OpenWrt, `sysupgrade` keeps the settings but not added packages: install them again after an upgrade and they pick up their settings. The VPN image has them built in.
+- **New releases reach the feed by themselves.** Once a day a GitHub workflow checks the release tags of podkop, nikki, PassWall, PassWall2, OpenClash, zapret, youtubeUnblock, AmneziaWG, Argon and steer, rebuilds what is new for this firmware and publishes it here. `apk update && apk upgrade` picks it up. The list: [scripts/maintainer/feed-sources.txt](scripts/maintainer/feed-sources.txt).
 
 ### Example: AmneziaWG client
 

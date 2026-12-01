@@ -1,0 +1,24 @@
+# Third-party packages of the BE5000 feed that scripts/maintainer/feed-update.sh
+# rebuilds when their project publishes a new release.
+#
+# name     feed name in the SDK (and the key in upstream-sources.txt of the feed)
+# type     feed: an OpenWrt package feed; pkg: a repository that is one package;
+#          apk: a ready arm_cortex-a7 apk from the release assets
+# repo     GitHub repository with the sources
+# ref      tag: build the release tag itself; a branch name: build the head of
+#          that branch (for projects whose OpenWrt Makefiles live off the tag)
+# trigger  repository whose latest release starts a rebuild ("-": repo itself)
+# packages packages to build; their dependencies from the same feed come along
+#
+# name             type repo                                       ref     trigger                           packages
+awg                feed Slava-Shchipunov/awg-openwrt               tag     -                                 amneziawg-tools luci-proto-amneziawg kmod-amneziawg
+nikki              feed nikkinikki-org/OpenWrt-nikki               tag     -                                 nikki luci-app-nikki mihomo-meta
+openclash          feed vernesong/OpenClash                        tag     -                                 luci-app-openclash
+passwall_packages  feed Openwrt-Passwall/openwrt-passwall-packages main    Openwrt-Passwall/openwrt-passwall chinadns-ng dns2socks geoview ipt2socks tcping
+passwall           feed Openwrt-Passwall/openwrt-passwall          tag     -                                 luci-app-passwall
+passwall2          feed Openwrt-Passwall/openwrt-passwall2         tag     -                                 luci-app-passwall2
+podkop             feed itdoginfo/podkop                           tag     -                                 podkop luci-app-podkop
+youtubeUnblock     feed Waujito/youtubeUnblock                     openwrt -                                 youtubeUnblock luci-app-youtubeUnblock
+zapret             feed remittor/zapret-openwrt                    zap1    -                                 zapret luci-app-zapret
+argon              pkg  jerrykuku/luci-theme-argon                 tag     -                                 luci-theme-argon
+steer              apk  splify2/steer                              tag     -                                 steer-core

@@ -60,6 +60,7 @@
 - **Xray в LuCI:** **Службы → Xray** ([luci-app-xray](https://github.com/yichya/luci-app-xray), только по-английски). Для сервера с xhttp выберите транспорт **SplitHTTP (XHTTP)**. После включения он прозрачно проксирует LAN; DNS и правила маршрутизации — на его собственных вкладках.
 - **В обычный образ** те же пакеты ставятся через `apk add` из [источника этой сборки](https://pabragin.github.io/xiaomi-be5000-openwrt/).
 - **Там же, только через `apk add`:** `luci-app-podkop` (с `luci-i18n-podkop-ru`; подтянет sing-box), `luci-app-nikki` (mihomo), `youtubeUnblock` + `luci-app-youtubeUnblock`, `byedpi`. В образы они не входят: sing-box и mihomo занимают по 10–19 МБ. Ставятся в `/overlay` (~79 МБ). Как и везде в OpenWrt, `sysupgrade` переносит настройки, но не доставленные пакеты: после обновления их ставят заново, настройки подхватятся. В образе с VPN пакеты уже внутри.
+- **Новые версии попадают в фид сами.** Раз в сутки workflow на GitHub проверяет релизные теги podkop, nikki, PassWall, PassWall2, OpenClash, zapret, youtubeUnblock, AmneziaWG, Argon и steer, пересобирает новое под эту прошивку и выкладывает сюда. `apk update && apk upgrade` их подхватит. Список: [scripts/maintainer/feed-sources.txt](scripts/maintainer/feed-sources.txt).
 
 ### Пример: клиент AmneziaWG
 

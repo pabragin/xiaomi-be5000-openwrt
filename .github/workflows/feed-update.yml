@@ -1,0 +1,104 @@
+# Rebuilds the third-party packages of the BE5000 package feed (gh-pages,
+# kmods/<kernel>-<hash>) when their projects publish a new release, and pushes
+# the result to gh-pages. Sources: scripts/maintainer/feed-sources.txt.
+#
+# The SDK comes from the newest release whose tag starts with "sdk-": the tag
+# is sdk-<kmods directory>, the asset the OpenWrt SDK built from the same tree
+# as that kernel. The feed index is signed with the FEED_SIGNING_KEY secret
+# (private-key.pem of the build tree).
+name: Feed update
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild these sources even if unchanged (names from feed-sources.txt, space separated)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: feed-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    container: debian:trixie
+    steps:
+      - name: Build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential clang flex bison g++ gawk gettext git libncurses-dev libssl-dev \
+            python3-setuptools python3-dev python3-pyelftools rsync swig unzip zlib1g-dev file wget curl ca-certificates \
+            zstd xz-utils bzip2 time quilt libelf-dev perl lld llvm
+          useradd -m build
+          git config --system --add safe.directory '*'
+
+      - name: Scripts
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Feed
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+
+      - name: SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rel=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/releases?per_page=100" |
+            python3 -c 'import json, sys; r = [x for x in json.load(sys.stdin) if x["tag_name"].startswith("sdk-")]; x = r[0]; print(x["tag_name"], [a["browser_download_url"] for a in x["assets"] if a["name"].endswith(".tar.zst")][0])')
+          set -- $rel
+          echo "KMODS=${1#sdk-}" >> "$GITHUB_ENV"
+          test -d "site/kmods/${1#sdk-}"
+          mkdir sdk
+          curl -fsSL "$2" | tar --zstd -x -C sdk --strip-components=1
+          chown -R build: sdk site
+
+      - name: Build and sign
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          umask 077
+          printf '%s\n' "$FEED_SIGNING_KEY" > /home/build/key.pem
+          chown build: /home/build/key.pem
+          rc=0
+          su -w GITHUB_TOKEN build -c "bash src/scripts/maintainer/feed-update.sh sdk site/kmods/$KMODS /home/build/key.pem $FORCE" || rc=$?
+          rm -f /home/build/key.pem
+          echo "RC=$rc" >> "$GITHUB_ENV"
+
+      - name: Publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd site
+          [ -f .feed-update-summary ] || { echo "nothing to publish"; exit 0; }
+          msg="kmods ${KMODS##*-}: $(cat .feed-update-summary) (feed update)"
+          rm .feed-update-summary
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "kmods/$KMODS"
+          git commit -q -m "$msg"
+          git pull -q --rebase origin gh-pages
+          git push -q origin HEAD:gh-pages
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" >/dev/null || true
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Result
+        run: exit "${RC:-1}"
