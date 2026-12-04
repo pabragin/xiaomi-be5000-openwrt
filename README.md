@@ -33,7 +33,7 @@ Everything below is tested on a BE5000 running this firmware.
 | **Hardware offload** | Wi-Fi ↔ wired traffic goes through the PPE and the NPU; the CPU is ~10% busy at full speed. The NPU can be turned off in LuCI when a fast VPN matters more ([details](#npu-offload-and-vpn)) |
 | **VPN** (VPN image) | AmneziaWG 3.1, Xray from the Amnezia fork (VLESS, Reality, xhttp) with luci-app-xray, zapret, https-dns-proxy, pbr with dnsmasq-full (domain rules through nftset); all with LuCI ([details](#two-images)) |
 | **Roaming** | 802.11r: phones and laptops move seamlessly between the BE5000 and another OpenWrt AP with the same network |
-| **Ports** | 2.5 Gbit/s WAN (DHCP client) and three 1 Gbit/s LAN ports. The WAN port also works at 1 Gbit/s (a 1 Gbit/s ONT or switch): stable link, ~920 Mbit/s upload with offload ([details](docs/en/technical.md#what-this-build-changes)) |
+| **Ports** | 2.5 Gbit/s WAN (DHCP client) and three 1 Gbit/s LAN ports. The numbers on the case: 1–3 are `lan1`–`lan3`, 4 is the 2.5 Gbit/s port (`eth1`). The WAN port also works at 1 Gbit/s (a 1 Gbit/s ONT or switch): stable link, ~920 Mbit/s upload with offload ([details](docs/en/technical.md#what-this-build-changes)) |
 | **Settings** | survive reboots and power cuts, and are kept across firmware upgrades; about 79 MiB free in `/overlay` for settings and packages |
 | **Temperature** | SoC sensors in `/sys/class/thermal` (63–69 °C); the CPU is throttled at 105 °C. A 24-hour chart of the CPU, SoC and Wi-Fi temperatures: **Status → Realtime Graphs → Temperature** |
 | **Reboot** | warm and cold reboots and the reboot after `sysupgrade` without hangs: the CPUs switch to 500 MHz before the reset. If the system hangs, the watchdog reboots it after ~30 s |
