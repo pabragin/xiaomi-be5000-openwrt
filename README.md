@@ -26,7 +26,7 @@ Everything below is tested on a BE5000 running this firmware.
 
 | What | How it works |
 |---|---|
-| **System** | OpenWrt SNAPSHOT `r36539+2116`, **Linux 6.18.64** kernel ([build details](firmware/openwrt/README.md)) |
+| **System** | OpenWrt SNAPSHOT `r36539+2117`, **Linux 6.18.64** kernel ([build details](firmware/openwrt/README.md)) |
 | **5 GHz Wi-Fi** | 3x3, 160 MHz, Wi-Fi 6/7. A 2x2 MacBook (2 streams, 2402 Mbit/s link): **1897 Mbit/s** download, **1778 Mbit/s** upload ([test](docs/en/technical.md#speed)) |
 | **Wi-Fi 7** | WPA3 with GCMP-256 and MLO (2.4 + 5 GHz) also go through the NPU: a Wi-Fi 7 client on WPA3 uploads 1560–1760 Mbit/s. An MLO network is turned on in LuCI: **Network → Advanced settings** |
 | **2.4 GHz Wi-Fi** | 2x2, works, 20/40 MHz |
@@ -38,7 +38,7 @@ Everything below is tested on a BE5000 running this firmware.
 | **Temperature** | SoC sensors in `/sys/class/thermal` (63–69 °C); the CPU is throttled at 105 °C. A 24-hour chart of the CPU, SoC and Wi-Fi temperatures: **Status → Realtime Graphs → Temperature** |
 | **Reboot** | warm and cold reboots and the reboot after `sysupgrade` without hangs: the CPUs switch to 500 MHz before the reset. If the system hangs, the watchdog reboots it after ~30 s |
 | **Management** | LuCI web UI and SSH at `192.168.1.1`, upgrades with `sysupgrade`. LuCI in English, Russian, Ukrainian, Chinese, German, Spanish, French and Brazilian Portuguese: picked by the browser or in **System → System → Language and Style**. Each radio's dialog offers only its own band (iwinfo fix for the MT7992, whose two radios are one device) |
-| **Packages** | `apk add` from the OpenWrt feeds; kernel modules (`kmod-*`, all 1100 of them) and the packages of the VPN image from [this build's own feed](https://pabragin.github.io/xiaomi-be5000-openwrt/) |
+| **Packages** | `apk add` from the OpenWrt feeds; kernel modules (`kmod-*`, all 1100 of them), the target-specific packages (`iptables-nft`, `ebtables-nft`, `uqmi` and others) and the packages of the VPN image from [this build's own feed](https://pabragin.github.io/xiaomi-be5000-openwrt/) |
 | **MAC addresses** | from the router's label, taken from its factory calibration |
 
 **Limitation:** download to a single fast client tops out at about 1.9 Gbit/s. The limit is the PCIe link between the CPU and the radio (one lane, 5 GT/s).
@@ -179,7 +179,7 @@ Then it asks for the router password once and:
 2. Open `http://192.168.1.1` in a current browser (Internet Explorer and old Chromium versions do not show the upload and do not open LuCI), choose one of the images from step 1, plain or `full` (the installer prints their paths at the end), click **Upload**, then **Proceed**.
 3. Wait 5 minutes and do not cut the power. The router reboots into OpenWrt by itself.
 
-**Step 3. Setup.** Switch the computer back to an automatic address (DHCP), open `http://192.168.1.1` and set a password. Then in **Network → Wireless** set the country, the network name and password and click **Enable** on both radios (Wi-Fi is off by default). The 2.5G port is WAN and gets its address from the provider by DHCP; the three 1G ports are LAN. To use the router as an access point behind another router, delete the `wan` and `wan6` interfaces in **Network → Interfaces**, then add `eth1` to **Devices → br-lan → Bridge ports**: never keep `eth1` in the bridge and in `wan` at the same time, or the LAN merges with the upstream network and `192.168.1.1` becomes unreachable. Every Ethernet port has its factory MAC address from the stock U-Boot environment, which stays in the first block of `art`: the 1G ports and the bridge use the LAN one, the 2.5G port the WAN one printed on the label.
+**Step 3. Setup.** Switch the computer back to an automatic address (DHCP), open `http://192.168.1.1` and set a password (`https://` works too, with a self-signed certificate). Then in **Network → Wireless** set the country, the network name and password and click **Enable** on both radios (Wi-Fi is off by default). The 2.5G port is WAN and gets its address from the provider by DHCP; the three 1G ports are LAN. To use the router as an access point behind another router, delete the `wan` and `wan6` interfaces in **Network → Interfaces**, then add `eth1` to **Devices → br-lan → Bridge ports**: never keep `eth1` in the bridge and in `wan` at the same time, or the LAN merges with the upstream network and `192.168.1.1` becomes unreachable. Every Ethernet port has its factory MAC address from the stock U-Boot environment, which stays in the first block of `art`: the 1G ports and the bridge use the LAN one, the 2.5G port the WAN one printed on the label.
 
 > [!CAUTION]
 > If the power is lost while the bootloader is being written, or the router does not show up on the network after step 1, only UART can bring it back (section 4).
