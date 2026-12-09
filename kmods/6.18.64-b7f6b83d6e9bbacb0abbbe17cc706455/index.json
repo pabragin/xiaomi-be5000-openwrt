@@ -1263,7 +1263,7 @@
     "procd-ujail": "2026.11.03~fb611687-r3",
     "qosify": "2026.10.15~143d71d2-r1",
     "snapshot-tool": "2026.11.07~5e371ecf-r1",
-    "steer-core": "2.4.9-r1",
+    "steer-core": "2.4.10-r1",
     "tcping": "0.3-r1",
     "ubi-utils": "2.3.1-r1",
     "uboot-envtools": "2026.10-r3",
