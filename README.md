@@ -2,6 +2,8 @@
 
 **English** · [Русский](README.ru.md)
 
+Sponsored by [myip.am](https://myip.am/en/?ref=be5000): a free IP and VPN leak check, and a residential VPN in Armenia.
+
 > [!IMPORTANT]
 > **TL;DR.** This repository shows how to install OpenWrt on the Xiaomi BE5000 with only root SSH access, and how to recover the router over UART if the bootloader is broken.
 > - **Three steps:** one command on the computer, one file upload in the browser, Wi-Fi setup. The installer checks the flash chip first: the bootloader here knows 57 NAND chips, including the **Winbond W25N01KV** that the xinyooo and X-WRT bootloaders crash on (`PANIC at PC : 0x810017a9`).

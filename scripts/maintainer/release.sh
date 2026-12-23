@@ -42,7 +42,9 @@ if gh release view "$TAG" >/dev/null 2>&1; then
 	gh release upload "$TAG" --clobber "$STAGE"/*
 else
 	gh release create "$TAG" --title "OpenWrt for BE5000 ($VER)" \
-		--notes "OpenWrt $VER, Linux $KVER. What is inside: firmware/openwrt/README.md. Sources: be5000-openwrt-source-patches.tar.gz (patches against OpenWrt main) and diffconfig in this release" "$STAGE"/*
+		--notes "OpenWrt $VER, Linux $KVER. What is inside: firmware/openwrt/README.md. Sources: be5000-openwrt-source-patches.tar.gz (patches against OpenWrt main) and diffconfig in this release
+
+Sponsored by [myip.am](https://myip.am/en/?ref=be5000): a free IP and VPN leak check, and a residential VPN in Armenia." "$STAGE"/*
 fi
 rm -rf "$STAGE"
 echo "Release $TAG updated. Now review and commit: git diff README.md README.ru.md firmware/openwrt/README.md"
